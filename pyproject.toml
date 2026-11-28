@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "mypy>=1.13,<2.0",
     "pytest>=9.0.3,<10",
+    "pytest-cov>=7.1.0,<8",
     "ruff>=0.8,<1.0",
 ]
 
@@ -50,4 +51,4 @@ pretty = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --cov=thehouse_genai --cov-report=term-missing --cov-fail-under=97"

@@ -19,7 +19,7 @@ Smart Match, no consulta propiedades y no contiene Mobile.
 | 005-security | IMPLEMENTED | Autenticación de servicio endurecida, PII, prompt injection |
 | 006-moderation | IMPLEMENTED | Política y moderación de la salida generativa (alcance A) |
 | 007-observability | IMPLEMENTED | Métricas en memoria, presupuesto diario, endpoints internos, SLOs y alertas documentadas |
-| 008-testing | PLANNED | Estrategia completa y contract tests (transversal, cierra en G09) |
+| 008-testing | IMPLEMENTED | Estrategia completa y contract tests (transversal, cierra en G09) |
 | 009-ci-cd | IMPLEMENTED | Imagen endurecida, CI/CD, OIDC y despliegue en ACA (G10) |
 | 010-integration-thehouse | PLANNED | Contratos y operación con Backend |
 | 011-llm-provider | IMPLEMENTED | Evaluación de proveedores y adaptador real detrás del puerto |
@@ -45,7 +45,10 @@ cobertura) se acumulan en cada fase y la spec se cierra en G09, junto con
 
 ## Spec activa
 
-**Ninguna spec está ACTIVE** desde el 2026-11-22.
+**`008-testing` se cerró como IMPLEMENTED el 2026-11-28** en la rama
+`chore/final-closure` creada desde `origin/main` (`d7649c7`, PR #25), con plan aprobado.
+Sigue `010-integration-thehouse`, que se activará en el siguiente bloque. Hasta el
+2026-11-22:
 
 `009-ci-cd` (G10) se cerró como **IMPLEMENTED** el 2026-11-22. El CD con aprobación se
 verificó en CI #39 (PR #19): login OIDC, despliegue por digest
@@ -237,6 +240,33 @@ Autorización: corrección sobre la spec **003** ya `IMPLEMENTED`, en la rama
   `git diff --check` y escaneo CJK en verde; `pytest` 1195 passed, 1 warning heredado.
   Un commit: `fix: ask the model to write the university code verbatim (spec 003)`.
   Detalle en `specs/003-smart-match-explanation/evidence.md`.
+
+## Cierre de 008-testing (2026-11-28)
+
+Spec activada con plan aprobado y cerrada en `chore/final-closure` (desde `origin/main`
+`d7649c7`, PR #25). Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- Estrategia por capas y ubicación de fixtures en `specs/008-testing/plan.md`.
+- `tests/test_contracts.py` valida contra `app.openapi()` los ejemplos válidos de ambos
+  endpoints, el rechazo de campos extra (422) y la forma exacta de la respuesta 200 con
+  `generated=true` y `generated=false`; `docs/contracts/openapi.json` se exporta con
+  `scripts/export_openapi.py` y una prueba detecta cualquier desviación.
+- Guard de red reforzado: `block_network` (sockets/DNS) más `block_http_transport` en
+  `tests/conftest.py`, con `MockTransport` permitido y verificado en
+  `tests/test_offline_guard.py`.
+- `pytest-cov==7.1.0` verificado en PyPI, añadido a dev y procedente de
+  `requirements-dev.lock` con `--require-hashes`; sin `pip install` suelto en CI. El job
+  `quality` ejecuta pytest con cobertura de forma bloqueante y `tests/test_ci_security.py`
+  lo comprueba.
+- Cobertura medida **97.31 %**; `--cov-fail-under=97` (entero inmediatamente inferior).
+  `requirements.lock` regenerado con su comando de cabecera y SHA256 idéntico antes y
+  después (`7a87e366…`); lock-drift local sin deriva.
+- Seguridad: inventario de archivos existentes en `evidence.md`, sin duplicar pruebas.
+  Deuda (e): `StarletteDeprecationWarning` de `starlette.testclient`; arreglarlo exigiría
+  cambiar dependencias de runtime y no se hace.
+- Gates: ruff, `mypy src`, `mypy --strict` del script de CI y exportador, `git diff
+  --check` y escaneo CJK en verde; `pytest` 1208 passed, 1 skipped, 1 warning heredado.
+  Un commit: `test: close spec 008 with contracts, offline guard and coverage gate`.
 
 ## Decisión sobre 012 — breakdown de ML (2026-11-27)
 

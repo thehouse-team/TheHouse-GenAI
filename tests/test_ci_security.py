@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 DEPENDABOT = REPO_ROOT / ".github" / "dependabot.yml"
 PYPROJECT = REPO_ROOT / "pyproject.toml"
+DEV_LOCK = REPO_ROOT / "requirements-dev.lock"
 
 
 def _workflow() -> str:
@@ -60,6 +61,25 @@ def test_quality_typechecks_the_deployment_parser() -> None:
     assert len(matching) == 1
     assert "mypy --strict .github/ci/revision_status.py" in matching[0]
     assert "continue-on-error" not in matching[0]
+
+
+def test_coverage_gate_is_blocking_and_comes_from_the_dev_lock() -> None:
+    block = _job_block(_workflow(), "quality")
+    pytest_steps = [
+        step for step in _steps(block) if step.splitlines()[0].strip() == "Pytest"
+    ]
+
+    assert len(pytest_steps) == 1
+    assert "pytest --cov-report=term-missing" in pytest_steps[0]
+    assert "continue-on-error" not in pytest_steps[0]
+    assert "pip install pytest-cov" not in _workflow()
+
+    dev_lock = DEV_LOCK.read_text(encoding="utf-8")
+    pyproject = PYPROJECT.read_text(encoding="utf-8")
+    assert 'pytest-cov==' in dev_lock
+    assert '"pytest-cov>=' in pyproject
+    assert "--cov=thehouse_genai" in pyproject
+    assert "--cov-fail-under=97" in pyproject
 
 
 def test_workflow_does_not_reference_provider_secrets() -> None:

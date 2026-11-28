@@ -46,7 +46,7 @@ jobs:
         run: mypy --strict .github/ci/revision_status.py
 
       - name: Pytest
-        run: pytest
+        run: pytest --cov-report=term-missing
 
       - name: Dependency audit
         continue-on-error: true

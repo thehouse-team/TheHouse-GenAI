@@ -1,29 +1,31 @@
 # Tareas — 008-testing Estrategia de pruebas
 
-- **Estado:** PLANNED
+- **Estado:** IMPLEMENTED
 
-> No iniciar hasta que la spec sea la activa y su plan esté aprobado.
+> Plan aprobado el 2026-11-28. Ejecutado en `chore/final-closure` desde
+> `origin/main` (`d7649c7`, PR #25).
 
 ## Diseño
 
-- [ ] Definir pirámide y cobertura mínima.
-- [ ] Definir fixtures y datos canónicos.
+- [x] Definir pirámide y cobertura mínima (97 %, un entero por debajo de 97.31 %).
+- [x] Definir fixtures y datos canónicos (existentes, documentados en `plan.md`).
 
 ## Implementación
 
-- [ ] Crear fake provider y fixtures compartidas.
-- [ ] Añadir contract tests.
-- [ ] Añadir pruebas de seguridad y regresión.
+- [x] Crear fake provider y fixtures compartidas (ya existían; se documentan).
+- [x] Añadir contract tests (`tests/test_contracts.py` + `docs/contracts/openapi.json`).
+- [x] Añadir pruebas de seguridad y regresión (inventario en `evidence.md`, sin duplicar).
 
 ## Cierre
 
-- [ ] Configurar cobertura en CI.
-- [ ] Verificar determinismo y documentar.
-- [ ] Actualizar evidencia.
+- [x] Configurar cobertura en CI (`pytest-cov==7.1.0` desde el lock, gate bloqueante).
+- [x] Verificar determinismo y documentar (guard de red y de transport httpx).
+- [x] Actualizar evidencia.
 
 ## Cierre
 
-- [ ] Actualizar `checklist.md` y `evidence.md` con resultados reales.
-- [ ] Ejecutar `ruff check .`, `mypy src` y `pytest`.
-- [ ] Revisar seguridad y ausencia de secretos/PII.
-- [ ] Cambiar el estado a IMPLEMENTED solo al cumplir todo.
+- [x] Actualizar `checklist.md` y `evidence.md` con resultados reales.
+- [x] Ejecutar `ruff check .`, `mypy src`, `mypy --strict` del script de CI, `pytest`
+      con cobertura, lock-drift, `git diff --check` y escaneo CJK.
+- [x] Revisar seguridad y ausencia de secretos/PII.
+- [x] Cambiar el estado a IMPLEMENTED solo al cumplir todo.
