@@ -305,3 +305,39 @@ código en esta corrección:
 
 El único warning sigue siendo el `StarletteDeprecationWarning` heredado de `TestClient`
 (deuda 008). El bloque 3 es solo documentación y no ejecuta gates adicionales.
+
+## Corrección G10 sobre 003 — código universitario literal (2026-11-28)
+
+Corrección autorizada sobre la spec **003** ya `IMPLEMENTED`, en la rama
+`chore/final-closure` creada desde `origin/main` (`d7649c7`, PR #25, confirmado con
+`git fetch` y `git rev-parse origin/main`). No hay ninguna spec `ACTIVE`; 003 sigue
+`IMPLEMENTED`. Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- **Evidencia**: producción 2026-11-28 22:32 UTC, revisión
+  `ca-thehouse-genai-u2--0000018`, `request_id` `q4-titulo`, con `university`
+  `UAEH-ESTE` degradó a `FOREIGN_UNIVERSITY`. El 2026-11-28 06:2x UTC, con la revisión
+  `0000015` (`uni2-*`), los seis códigos con guion dieron `generated=true`: el código
+  completo sí se acepta, lo más probable es que el modelo abreviara o separara el código.
+- **Cambio**: `explain_match_v5` = `explain_match_v4` + una sola regla nueva (la 11) en
+  `SYSTEM_PROMPT`: «Escribe la universidad exactamente como aparece en el contexto (por
+  ejemplo UAEH-ESTE), sin abreviarla, separarla ni cambiar mayúsculas.». No se tocó el
+  validador: `UAEH` o `ESTE` solos siguen rechazándose.
+- **Pruebas**: la regla se verifica en `SYSTEM_PROMPT` y en las pruebas existentes solo
+  cambió el literal `explain_match_v4` → `explain_match_v5` (tres en `test_explain_match.py`
+  y una en `test_generative_api.py`). `pytest`: 1195 passed, 1 warning heredado.
+- **Límite conocido**: si el modelo abrevia o separa el código pese a la regla, el
+  validador rechaza la explicación y la respuesta degrada a plantilla con
+  `generated=false`. Es una degradación segura, no un error de servicio.
+
+### Gates (salida real)
+
+| Gate | Resultado |
+| --- | --- |
+| `ruff check .` | `All checks passed!` |
+| `mypy src` | sin errores en 37 archivos |
+| `mypy --strict .github/ci/revision_status.py` | sin errores en 1 archivo |
+| `pytest` | 1195 passed, 1 warning |
+| `git diff --check` | limpio |
+| Escaneo CJK/ancho completo (archivos versionados, sin `moderation_lexicon.json`) | 0 hallazgos |
+
+Commit: `fix: ask the model to write the university code verbatim (spec 003)`.

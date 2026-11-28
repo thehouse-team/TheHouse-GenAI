@@ -216,6 +216,28 @@ abrir `moderation_lexicon.json`.
   es el heredado de `TestClient` (deuda 008). Detalle y pruebas en
   `specs/003-smart-match-explanation/evidence.md`.
 
+## Corrección G10 sobre 003 — código universitario literal (2026-11-28)
+
+Autorización: corrección sobre la spec **003** ya `IMPLEMENTED`, en la rama
+`chore/final-closure` creada desde `origin/main` (`d7649c7`, PR #25, confirmado con
+`git fetch` y `git rev-parse origin/main`). No hay ninguna spec `ACTIVE`; 003 sigue
+`IMPLEMENTED`. Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- Producción 2026-11-28 22:32 UTC, revisión `0000018`, `request_id` `q4-titulo`:
+  `UAEH-ESTE` → `FOREIGN_UNIVERSITY`. La revisión `0000015` (`uni2-*`, 06:2x UTC) había
+  dado 6/6 `generated=true` con los seis códigos con guion, así que el código completo
+  sí se acepta; lo más probable es que el modelo abreviara o separara el código.
+- `explain_match_v5` = v4 + una sola regla en `SYSTEM_PROMPT`: escribir la universidad
+  exactamente como aparece en el contexto (p. ej. `UAEH-ESTE`), sin abreviarla,
+  separarla ni cambiar mayúsculas. El validador no cambia: `UAEH`/`ESTE` solos siguen
+  rechazándose. En las pruebas existentes solo cambiaron los literales de versión.
+- **Límite conocido**: si el modelo abrevia el código, la respuesta degrada a plantilla
+  (`generated=false`); es seguro, no un error.
+- Gates: ruff, `mypy src` (37 archivos), `mypy --strict` del script de CI (1 archivo),
+  `git diff --check` y escaneo CJK en verde; `pytest` 1195 passed, 1 warning heredado.
+  Un commit: `fix: ask the model to write the university code verbatim (spec 003)`.
+  Detalle en `specs/003-smart-match-explanation/evidence.md`.
+
 ## Decisión sobre 012 — breakdown de ML (2026-11-27)
 
 El equipo decidió **NO implementar** la spec 012 (breakdown de ML) en esta entrega.
