@@ -21,7 +21,7 @@ Smart Match, no consulta propiedades y no contiene Mobile.
 | 007-observability | IMPLEMENTED | Métricas en memoria, presupuesto diario, endpoints internos, SLOs y alertas documentadas |
 | 008-testing | IMPLEMENTED | Estrategia completa y contract tests (transversal, cierra en G09) |
 | 009-ci-cd | IMPLEMENTED | Imagen endurecida, CI/CD, OIDC y despliegue en ACA (G10) |
-| 010-integration-thehouse | PLANNED | Contratos y operación con Backend |
+| 010-integration-thehouse | IMPLEMENTED | Contratos y operación con Backend |
 | 011-llm-provider | IMPLEMENTED | Evaluación de proveedores y adaptador real detrás del puerto |
 
 ## Mapeo de fases
@@ -45,10 +45,11 @@ cobertura) se acumulan en cada fase y la spec se cierra en G09, junto con
 
 ## Spec activa
 
-**`008-testing` se cerró como IMPLEMENTED el 2026-11-28** en la rama
-`chore/final-closure` creada desde `origin/main` (`d7649c7`, PR #25), con plan aprobado.
-Sigue `010-integration-thehouse`, que se activará en el siguiente bloque. Hasta el
-2026-11-22:
+**Ninguna spec está ACTIVE ni PLANNED** desde el 2026-11-28. `008-testing` y
+`010-integration-thehouse` se activaron y cerraron como `IMPLEMENTED` en la rama
+`chore/final-closure`, creada desde `origin/main` (`d7649c7`, PR #25), con planes
+aprobados. La spec 012 queda únicamente como nota de mejora futura, sin estado
+`ACTIVE` ni plan aprobado. Hasta el 2026-11-22:
 
 `009-ci-cd` (G10) se cerró como **IMPLEMENTED** el 2026-11-22. El CD con aprobación se
 verificó en CI #39 (PR #19): login OIDC, despliegue por digest
@@ -267,6 +268,43 @@ Spec activada con plan aprobado y cerrada en `chore/final-closure` (desde `origi
 - Gates: ruff, `mypy src`, `mypy --strict` del script de CI y exportador, `git diff
   --check` y escaneo CJK en verde; `pytest` 1208 passed, 1 skipped, 1 warning heredado.
   Un commit: `test: close spec 008 with contracts, offline guard and coverage gate`.
+
+## Cierre de 010-integration-thehouse (2026-11-28)
+
+Spec activada con plan aprobado y cerrada en `chore/final-closure` (desde `origin/main`
+`d7649c7`, PR #25). Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- No existe staging: la verificación se hizo en **producción** (`ca-thehouse-genai-u2`,
+  ingreso interno, clave de servicio) con datos sintéticos y coste $0. No se inventa
+  ningún request_id ni evidencia de otro entorno.
+- `docs/contracts/README.md` documenta endpoints, headers `X-Service-Key` y
+  `X-Request-ID`, ejemplos de request/response (incluido `generated=false`), tabla de
+  `fallback_reason` con `UNMET_CLAIM`, códigos 401/413/422/429/503 (429 = sin
+  explicación, no error de usuario), timeouts/reintentos y runbook con rollback; se
+  apoya en `docs/contracts/openapi.json` del bloque 2 y en la spec 009.
+- Evidencia real registrada: 2026-11-25 (`2885e202…`, `017f8e7c…`, `1aaa95f3…`),
+  2026-11-27 revisión `0000011` (`nv24-svc-wake-84b3aef7dd1b` y cinco IDs con 5/5
+  `generated=true`; 8151 ms en Backend frente a 1101 ms en GenAI), 2026-11-27 18:46
+  (PR #24) y operador (revisiones `0000013`, `0000015` y `0000018`, con `q4-titulo`
+  corregido por `explain_match_v5`).
+- GenAI: 6 s y un reintento solo ante `PROVIDER_UNAVAILABLE` (#23); Backend: 8 s y
+  plantilla. Circuit breaker y contract tests del repo del Backend: **responsabilidad
+  del Backend, pendientes de confirmar**, no marcados como hechos.
+- Runbook: Log Analytics por `request_id`, `az containerapp exec`, min-replicas (cada
+  cambio crea revisión), arranque en frío >17 s con recomendación de calentamiento al
+  Backend y rotación con `GENAI_SERVICE_KEY_PREVIOUS`.
+- Gates: ruff, `mypy src`, `mypy --strict` del script de CI y exportador, `git diff
+  --check` y escaneo CJK en verde; `pytest` 1208 passed, 1 skipped, 1 warning heredado;
+  cobertura 97.31 % con umbral 97. Un commit:
+  `docs: close spec 010 integration with production evidence`.
+
+## Próximo paso
+
+No hay spec `ACTIVE` ni `PLANNED`; las once specs del roadmap están `IMPLEMENTED`. La
+spec 012 (breakdown de ML) queda como mejora futura por decisión del equipo del
+2026-11-27, sin estado activo ni plan aprobado: cualquier trabajo futuro requiere una
+decisión nueva del usuario y su spec/plan correspondiente. Pendiente externo, no de
+este repositorio: confirmar los contract tests y el circuit breaker en el Backend.
 
 ## Decisión sobre 012 — breakdown de ML (2026-11-27)
 
