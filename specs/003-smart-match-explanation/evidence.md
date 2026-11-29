@@ -290,8 +290,6 @@ código en esta corrección:
    completa, no el sentido de la frase.
 2. `UNMET_CLAIM` no detecta paráfrasis de cumplimiento total ni oraciones con negación
    o excepción: esas oraciones se eximen deliberadamente del rechazo.
-3. El validador no detecta si el texto afirma que un esencial marcado `[FALTA]` sí está;
-   esa parte queda cubierta solo por la regla 10 del prompt.
 
 ### Gates (salida real)
 
@@ -394,3 +392,48 @@ Corrección autorizada sobre la spec **003** ya `IMPLEMENTED`, en la rama
 | Escaneo CJK/ancho completo (archivos versionados, sin `moderation_lexicon.json`) | 0 hallazgos |
 
 Commit: `fix: stop the model from echoing essential-service markers (spec 003)`.
+
+## Corrección G10 — esencial faltante afirmado como presente (2026-11-29)
+
+Corrección autorizada sobre la spec **003** ya `IMPLEMENTED`, en la rama
+`fix/missing-essential-claim` creada desde `origin/main` (`3964702`, PR #27, confirmado
+con `git fetch` y `git rev-parse origin/main`). No hay ninguna spec `ACTIVE`; 003 sigue
+`IMPLEMENTED`. Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- **Incidente**: producción, revisión `ca-thehouse-genai-u2--0000024`, 2026-11-29
+  ~01:50 UTC, `request_id` `q6-3-falta`. Con `services: ["internet", "cocina"]` y
+  `essentialServices: ["internet", "lavadora"]`, el modelo escribió «Tiene lavadora y se
+  ubica a 1.5 km de distancia.» y la respuesta salió `generated=true`. Afirmar como
+  presente un esencial que falta es un dato falso para el estudiante. Era el límite
+  conocido #3 del PR #25, que ya no aplica.
+- **Cambio**: solo el validador. Después de `UNMET_CLAIM` y antes de `INJECTION_MARKER`,
+  para cada esencial ausente de `property.services` se busca su nombre como palabra
+  completa (`\b`, minúsculas, `re.escape`) en cada oración (mismo
+  `_SENTENCE_BOUNDARY_PATTERN`). Si la oración menciona el esencial faltante y no contiene
+  ninguna marca de ausencia como palabra completa —`no`, `sin`, `falta`, `faltan`,
+  `carece`, `carecen`, `excepto`, `salvo`, `menos`, `aunque`, `pero`, `lamentablemente`—,
+  se rechaza con `MISSING_ESSENTIAL_CLAIMED`. El prompt **no cambia** (`explain_match_v6`
+  sigue igual).
+- **Taxonomía**: nuevo valor en `FallbackReason` y, por derivación, nueva etiqueta
+  `reason` en `explain_match_fallbacks_total`. Documentado en la tabla de
+  `fallback_reason` de `docs/contracts/README.md`.
+- **Pruebas**: el texto real de producción y «Cuenta con internet y lavadora.» →
+  `MISSING_ESSENTIAL_CLAIMED`; «Le falta lavadora.», «No incluye lavadora.», «Tiene
+  internet, pero no lavadora.» y «Cuenta con internet.» → `generated=true`; con todos
+  los esenciales presentes, «Cuenta con internet y lavadora.» → `generated=true`. La
+  suite existente pasa sin cambios y se comprueba el contador con el nuevo motivo.
+
+### Gates (salida real)
+
+| Gate | Resultado |
+| --- | --- |
+| `ruff check .` | `All checks passed!` |
+| `mypy src` | sin errores en 37 archivos |
+| `mypy --strict .github/ci/revision_status.py scripts/export_openapi.py` | sin errores en 2 archivos |
+| `pytest` (con cobertura) | 1229 passed, 1 skipped, 1 warning heredado |
+| Cobertura | 97.34 % (umbral 97) |
+| Lock-drift local | sin deriva |
+| `git diff --check` | limpio |
+| Escaneo CJK/ancho completo (archivos versionados, sin `moderation_lexicon.json`) | 0 hallazgos |
+
+Commit: `fix: reject explanations that claim a missing essential service (spec 003)`.

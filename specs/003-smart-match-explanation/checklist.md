@@ -100,9 +100,9 @@
 - [x] Retrocompatibilidad: solo cambian tres literales de `promptVersion` en pruebas
       existentes; ninguna otra aserción cambia.
 - [x] Límites conocidos documentados: un servicio negado en el título cuenta como
-      recibido; `UNMET_CLAIM` no cubre paráfrasis ni negación/excepción; el validador no
-      detecta la afirmación de que un esencial `[FALTA]` está presente (solo lo cubre
-      el prompt).
+      recibido; `UNMET_CLAIM` no cubre paráfrasis ni negación/excepción. El límite
+      relativo a afirmar un esencial ausente como presente ya no aplica (ver corrección
+      del 2026-11-29).
 - [x] Gates en verde y evidencia registrada; 003 sigue `IMPLEMENTED`.
 
 ## Corrección G10 — eco de marcadores de esenciales (2026-11-28/29)
@@ -124,3 +124,26 @@
 - [x] Pruebas de regresión, marcas cerradas, prompt sin etiquetas y `UNMET_CLAIM`
       intacto; solo cambió el literal de versión en las pruebas existentes.
 - [x] Gates en verde y evidencia registrada; 003 sigue `IMPLEMENTED`.
+
+## Corrección G10 — esencial faltante afirmado como presente (2026-11-29)
+
+- [x] Rama `fix/missing-essential-claim` creada desde `origin/main` (`3964702`, PR #27);
+      sin push, sin secretos y sin abrir `moderation_lexicon.json`; 003 sigue
+      `IMPLEMENTED`.
+- [x] Incidente registrado de forma factual: revisión `0000024`, `request_id`
+      `q6-3-falta`, 2026-11-29 ~01:50 UTC; `services: [internet, cocina]` y
+      `essentialServices: [internet, lavadora]`; el texto «Tiene lavadora…» salió
+      `generated=true`.
+- [x] `MISSING_ESSENTIAL_CLAIMED` se evalúa después de `UNMET_CLAIM` y antes de
+      `INJECTION_MARKER`, con palabra completa, minúsculas, `re.escape` y el mismo
+      divisor de oraciones; las doce marcas de ausencia se comprueban como palabras
+      completas en la misma oración.
+- [x] Añadido a `FallbackReason`, a `explain_match_fallbacks_total` y a la tabla de
+      `fallback_reason` de `docs/contracts/README.md`.
+- [x] El prompt no cambia: `explain_match_v6` sigue igual.
+- [x] Pruebas: texto real de producción y «Cuenta con internet y lavadora.» →
+      `MISSING_ESSENTIAL_CLAIMED`; «Le falta lavadora.», «No incluye lavadora.», «Tiene
+      internet, pero no lavadora.» y «Cuenta con internet.» → `generated=true`; con todos
+      presentes, «Cuenta con internet y lavadora.» → `generated=true`. Suite existente
+      sin cambios y contador con el nuevo motivo.
+- [x] Límite conocido #3 retirado; gates en verde y evidencia registrada.

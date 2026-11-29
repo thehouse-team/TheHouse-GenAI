@@ -146,6 +146,12 @@ _UNMET_CLAIM_GUARDS: Final[tuple[str, ...]] = (
     "no", "sin", "excepto", "menos", "pero", "aunque", "falta",
 )
 _SENTENCE_BOUNDARY_PATTERN: Final[re.Pattern[str]] = re.compile(r"[!?;]|\.(?=\s|$)")
+# A missing essential may be named only when the same sentence marks the absence.
+# A guarded sentence is describing what the property lacks, not claiming it has it.
+_MISSING_ESSENTIAL_GUARDS: Final[tuple[str, ...]] = (
+    "no", "sin", "falta", "faltan", "carece", "carecen", "excepto", "salvo",
+    "menos", "aunque", "pero", "lamentablemente",
+)
 # Internal context markers must never reach the student. A single closed list keeps the
 # rejection reason explicit instead of mislabelling the echo as a foreign university.
 _CONTEXT_ECHO_MARKERS: Final[tuple[str, ...]] = (
@@ -264,6 +270,28 @@ def _has_unmet_claim(text: str, request: ExplainMatchRequest) -> bool:
     return False
 
 
+def _has_missing_essential_claimed(text: str, request: ExplainMatchRequest) -> bool:
+    """Report a missing essential mentioned as available in an unguarded sentence."""
+
+    provided = {service.lower() for service in request.property.services}
+    missing = [
+        service.lower()
+        for service in request.preferences.essential_services
+        if service.lower() not in provided
+    ]
+    if not missing:
+        return False
+    for sentence in _SENTENCE_BOUNDARY_PATTERN.split(text.lower()):
+        if any(
+            re.search(rf"\b{re.escape(guard)}\b", sentence)
+            for guard in _MISSING_ESSENTIAL_GUARDS
+        ):
+            continue
+        if any(re.search(rf"\b{re.escape(service)}\b", sentence) for service in missing):
+            return True
+    return False
+
+
 def _validate_explanation(
     text: str,
     request: ExplainMatchRequest,
@@ -323,6 +351,9 @@ def _validate_explanation(
 
     if _has_unmet_claim(text, request):
         return "UNMET_CLAIM"
+
+    if _has_missing_essential_claimed(text, request):
+        return "MISSING_ESSENTIAL_CLAIMED"
 
     detection_text = _normalize_for_detection(lowered)
     if any(marker in detection_text for marker in _INJECTION_MARKERS):

@@ -211,9 +211,9 @@ abrir `moderation_lexicon.json`.
   En las pruebas existentes solo cambiaron tres literales de `promptVersion`.
 - **Límites conocidos** (documentados, sin cambios de código): (1) un servicio en el
   título cuenta como recibido aunque esté negado («sin estacionamiento»); (2)
-  `UNMET_CLAIM` no detecta paráfrasis ni oraciones con negación o excepción; (3) el
-  validador no detecta si el texto afirma que un esencial `[FALTA]` sí está, y eso
-  queda cubierto solo por el prompt.
+  `UNMET_CLAIM` no detecta paráfrasis ni oraciones con negación o excepción. El límite
+  (3), relativo a afirmar como presente un esencial ausente, quedó resuelto el
+  2026-11-29 con `MISSING_ESSENTIAL_CLAIMED`.
 - **Gates**: ruff, `mypy src` (37 archivos), `mypy --strict` del script de CI (1 archivo)
   y `git diff --check` en verde en los tres bloques; `pytest` dio 1174 tests tras el
   bloque 1 y 1194 tras el bloque 2. El bloque 3 es solo documentación. El único warning
@@ -241,6 +241,34 @@ Autorización: corrección sobre la spec **003** ya `IMPLEMENTED`, en la rama
   `git diff --check` y escaneo CJK en verde; `pytest` 1195 passed, 1 warning heredado.
   Un commit: `fix: ask the model to write the university code verbatim (spec 003)`.
   Detalle en `specs/003-smart-match-explanation/evidence.md`.
+
+## Corrección G10 sobre 003 — esencial faltante afirmado (2026-11-29)
+
+Autorización: corrección sobre la spec **003** ya `IMPLEMENTED`, en la rama
+`fix/missing-essential-claim` creada desde `origin/main` (`3964702`, PR #27, confirmado
+con `git fetch` y `git rev-parse origin/main`). No hay ninguna spec `ACTIVE`; 003 sigue
+`IMPLEMENTED`. Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- Producción, revisión `0000024`, 2026-11-29 ~01:50 UTC, `request_id` `q6-3-falta`:
+  `services: ["internet", "cocina"]`, `essentialServices: ["internet", "lavadora"]`,
+  texto «Tiene lavadora y se ubica a 1.5 km de distancia.» → `generated=true`. Era el
+  límite conocido #3 del PR #25: un dato falso para el estudiante.
+- Solo cambia el validador: después de `UNMET_CLAIM` y antes de `INJECTION_MARKER`, cada
+  esencial ausente se busca como palabra completa en cada oración; si la oración no
+  contiene ninguna marca de ausencia (`no`, `sin`, `falta`, `faltan`, `carece`,
+  `carecen`, `excepto`, `salvo`, `menos`, `aunque`, `pero`, `lamentablemente`) se rechaza
+  con `MISSING_ESSENTIAL_CLAIMED`. Prompt sin cambios: `explain_match_v6` sigue igual.
+- Nuevo valor en `FallbackReason`, etiqueta de `explain_match_fallbacks_total` y fila en
+  la tabla de `fallback_reason` de `docs/contracts/README.md`. Límite conocido #3
+  retirado de evidence/checklist/memoria.
+- Pruebas: texto real y «Cuenta con internet y lavadora.» → rechazo; «Le falta
+  lavadora.», «No incluye lavadora.», «Tiene internet, pero no lavadora.» y «Cuenta con
+  internet.» → `generated=true`; con todos presentes se permite nombrarlos. Suite
+  existente sin cambios.
+- Gates: ruff, `mypy src` (37 archivos), `mypy --strict` del script de CI y exportador
+  (2 archivos), lock-drift, `git diff --check` y escaneo CJK en verde; `pytest` 1229
+  passed, 1 skipped, 1 warning heredado; cobertura 97.34 % (umbral 97). Un commit:
+  `fix: reject explanations that claim a missing essential service (spec 003)`.
 
 ## Corrección G10 sobre 003 — eco de marcadores de esenciales (2026-11-28/29)
 
