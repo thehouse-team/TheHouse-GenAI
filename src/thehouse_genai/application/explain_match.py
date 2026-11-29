@@ -61,7 +61,7 @@ from thehouse_genai.providers.moderation import (
 
 logger = logging.getLogger(__name__)
 
-EXPLAIN_MATCH_PROMPT_VERSION: Final[str] = "explain_match_v4"
+EXPLAIN_MATCH_PROMPT_VERSION: Final[str] = "explain_match_v5"
 
 SYSTEM_PROMPT: Final[str] = (
     "Reglas estrictas:\n"
@@ -85,6 +85,8 @@ SYSTEM_PROMPT: Final[str] = (
     "sus servicios esenciales están marcados como [PRESENTE] en el contexto; en ese "
     "caso nómbralos. Si alguno está marcado como [FALTA], nombra ese servicio en la "
     "explicación.\n"
+    "11. Escribe la universidad exactamente como aparece en el contexto (por ejemplo "
+    "UAEH-ESTE), sin abreviarla, separarla ni cambiar mayúsculas.\n"
 )
 
 MAX_WORDS: Final[int] = 60

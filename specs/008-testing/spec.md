@@ -1,6 +1,6 @@
 # 008-testing — Estrategia de pruebas
 
-- **Estado:** PLANNED
+- **Estado:** IMPLEMENTED
 - **Depende de:** 001-foundation, 002-provider-abstraction
 - **Habilita:** 009-ci-cd, 010-integration-thehouse
 - **Fecha de alta:** 2026-11-08
@@ -42,12 +42,12 @@ G01 cuenta con 21 pruebas de health, configuración, errores y límites. Las spe
 
 ## Criterios de aceptación
 
-- [ ] Estrategia y fixtures documentadas.
-- [ ] Contract tests de explain-match y parse-search.
-- [ ] Suite sin red y reproducible.
-- [ ] Cobertura mínima alcanzada.
-- [ ] Pruebas de seguridad integradas.
-- [ ] CI ejecuta todo de forma bloqueante.
+- [x] Estrategia y fixtures documentadas.
+- [x] Contract tests de explain-match y parse-search.
+- [x] Suite sin red y reproducible.
+- [x] Cobertura mínima alcanzada.
+- [x] Pruebas de seguridad integradas.
+- [x] CI ejecuta todo de forma bloqueante.
 
 ## Seguridad y privacidad
 
@@ -58,5 +58,5 @@ G01 cuenta con 21 pruebas de health, configuración, errores y límites. Las spe
 
 ## Fuera de esta spec
 
-Esta spec permanece `PLANNED` hasta que sea su turno. No se activa hasta que su plan
-esté aprobado.
+La spec se activó y cerró el 2026-11-28 con plan aprobado. La deuda del warning de
+Starlette y los corpi de seguridad ya existentes quedan documentados en `evidence.md`.

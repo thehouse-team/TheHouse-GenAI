@@ -116,7 +116,7 @@ def test_valid_completion_returns_generated_explanation() -> None:
     assert response.generated is True
     assert response.explanation == explanation
     assert response.prompt_version == EXPLAIN_MATCH_PROMPT_VERSION
-    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v4"
+    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v5"
 
 
 def test_port_request_carries_the_generation_settings() -> None:
@@ -497,7 +497,7 @@ def _real_payload() -> ExplainMatchRequest:
 
 
 def test_prompt_v3_rules_are_present() -> None:
-    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v4"
+    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v5"
     assert "No saludes ni uses exclamaciones" in SYSTEM_PROMPT
     assert "empieza directo con la propiedad" in SYSTEM_PROMPT
     assert "no 'por ciento'" in SYSTEM_PROMPT
@@ -515,11 +515,19 @@ def test_prompt_v3_rules_are_present() -> None:
 
 
 def test_prompt_v4_compliance_rule_is_present() -> None:
-    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v4"
+    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v5"
     assert "TODOS" in SYSTEM_PROMPT
     assert "[PRESENTE]" in SYSTEM_PROMPT
     assert "[FALTA]" in SYSTEM_PROMPT
     assert "nombra ese servicio" in SYSTEM_PROMPT
+
+
+def test_prompt_v5_university_is_written_verbatim() -> None:
+    assert (
+        "Escribe la universidad exactamente como aparece en el contexto "
+        "(por ejemplo UAEH-ESTE), sin abreviarla, separarla ni cambiar mayúsculas."
+        in SYSTEM_PROMPT
+    )
 
 
 def test_all_essentials_present_are_marked_and_naming_them_passes() -> None:

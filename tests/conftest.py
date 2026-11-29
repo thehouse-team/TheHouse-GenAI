@@ -6,6 +6,7 @@ import socket
 from collections.abc import Iterator
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -78,6 +79,28 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
     monkeypatch.setattr(socket, "create_connection", create_connection)
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
+@pytest.fixture(autouse=True)
+def block_http_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reject real HTTP transports; only ``httpx.MockTransport`` is allowed.
+
+    ``block_network`` stops sockets that leave the machine, while this guard stops an
+    ``httpx.Client``/``AsyncClient`` using its default transport even against loopback.
+    TestClient speaks ASGI directly and the provider doubles use ``MockTransport``, so
+    neither is affected.
+    """
+
+    def refuse(self: httpx.HTTPTransport, request: httpx.Request) -> httpx.Response:
+        raise RuntimeError(f"real HTTP transport is forbidden in tests: {request.url.host}")
+
+    async def refuse_async(
+        self: httpx.AsyncHTTPTransport, request: httpx.Request
+    ) -> httpx.Response:
+        raise RuntimeError(f"real HTTP transport is forbidden in tests: {request.url.host}")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", refuse_async)
 
 
 @pytest.fixture()

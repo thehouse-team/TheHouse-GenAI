@@ -1,0 +1,634 @@
+{
+  "components": {
+    "schemas": {
+      "ExplainMatchRequest": {
+        "additionalProperties": false,
+        "description": "Complete, closed input of the explain-match endpoint.",
+        "properties": {
+          "locale": {
+            "const": "es-MX",
+            "default": "es-MX",
+            "title": "Locale",
+            "type": "string"
+          },
+          "matchScore": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Matchscore",
+            "type": "integer"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/PreferencesIn"
+          },
+          "property": {
+            "$ref": "#/components/schemas/PropertyIn"
+          },
+          "university": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "University",
+            "type": "string"
+          }
+        },
+        "required": [
+          "matchScore",
+          "university",
+          "property",
+          "preferences"
+        ],
+        "title": "ExplainMatchRequest",
+        "type": "object"
+      },
+      "ExplainMatchResponse": {
+        "additionalProperties": false,
+        "description": "The only payload returned to Backend; no provider detail is included.",
+        "properties": {
+          "explanation": {
+            "maxLength": 900,
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "generated": {
+            "title": "Generated",
+            "type": "boolean"
+          },
+          "promptVersion": {
+            "title": "Promptversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "explanation",
+          "generated",
+          "promptVersion"
+        ],
+        "title": "ExplainMatchResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthDetailResponse": {
+        "additionalProperties": false,
+        "description": "Diagnostic counterpart of `/health/ready`; never replaces the probe.",
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/_BudgetDetail"
+          },
+          "moderator": {
+            "$ref": "#/components/schemas/_ComponentDetail"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/_ComponentDetail"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "provider",
+          "moderator",
+          "budget"
+        ],
+        "title": "HealthDetailResponse",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Stable health payload shared by liveness and readiness probes.",
+        "properties": {
+          "service": {
+            "default": "thehouse-genai",
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "default": "0.1.0",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ParseSearchRequest": {
+        "additionalProperties": false,
+        "description": "Closed input of the parse-search endpoint.",
+        "properties": {
+          "locale": {
+            "const": "es-MX",
+            "default": "es-MX",
+            "title": "Locale",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "ParseSearchRequest",
+        "type": "object"
+      },
+      "ParseSearchResponse": {
+        "additionalProperties": false,
+        "description": "The only payload returned to Backend; no provider detail is included.",
+        "properties": {
+          "confidence": {
+            "$ref": "#/components/schemas/SearchConfidence"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilters"
+          },
+          "generated": {
+            "title": "Generated",
+            "type": "boolean"
+          },
+          "promptVersion": {
+            "title": "Promptversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filters",
+          "confidence",
+          "generated",
+          "promptVersion"
+        ],
+        "title": "ParseSearchResponse",
+        "type": "object"
+      },
+      "PreferencesIn": {
+        "additionalProperties": false,
+        "description": "The student preferences received from Backend.",
+        "properties": {
+          "budgetMax": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Budgetmax"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "essentialServices": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Essentialservices",
+            "type": "array"
+          },
+          "maxDistanceKm": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Maxdistancekm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "budgetMax",
+          "currency",
+          "maxDistanceKm"
+        ],
+        "title": "PreferencesIn",
+        "type": "object"
+      },
+      "PropertyIn": {
+        "additionalProperties": false,
+        "description": "The property facts received from Backend.",
+        "properties": {
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "distanceKm": {
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Distancekm",
+            "type": "number"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Services",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "price",
+          "currency",
+          "distanceKm"
+        ],
+        "title": "PropertyIn",
+        "type": "object"
+      },
+      "SearchConfidence": {
+        "description": "Bounded confidence vocabulary, computed by the service, never by the model.",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "SearchConfidence",
+        "type": "string"
+      },
+      "SearchFilters": {
+        "additionalProperties": false,
+        "description": "The only filters GenAI may return; null or empty means not mentioned.",
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "const": "MXN",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "essentialServices": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Essentialservices",
+            "type": "array"
+          },
+          "maxBudget": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxbudget"
+          },
+          "maxDistanceKm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxdistancekm"
+          },
+          "petsAllowed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Petsallowed"
+          },
+          "university": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "University"
+          }
+        },
+        "title": "SearchFilters",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "_BudgetDetail": {
+        "additionalProperties": false,
+        "description": "Bounded budget state; no cost rates, keys or free-form messages.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "exhausted": {
+            "title": "Exhausted",
+            "type": "boolean"
+          },
+          "resets_at": {
+            "title": "Resets At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "exhausted",
+          "resets_at"
+        ],
+        "title": "_BudgetDetail",
+        "type": "object"
+      },
+      "_ComponentDetail": {
+        "additionalProperties": false,
+        "description": "Bounded boolean presence flag for one internal component.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured"
+        ],
+        "title": "_ComponentDetail",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "TheHouse GenAI",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/generative/explain-match": {
+      "post": {
+        "description": "Return a faithful explanation or a safe template fallback.",
+        "operationId": "explain_match_api_v1_generative_explain_match_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainMatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainMatchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Explain a Smart Match score computed by Backend",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
+    "/api/v1/generative/parse-search": {
+      "post": {
+        "description": "Return validated filters or a safe empty fallback.",
+        "operationId": "parse_search_api_v1_generative_parse_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParseSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parse a student query into grounded search filters",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "description": "Report that the process is running.",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Report that configuration loaded and the service can accept traffic.\n\nG01 has no external dependencies; future specs must extend readiness with only\nbounded, non-critical checks.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/internal/health/detail": {
+      "get": {
+        "description": "Report component presence and budget state with HTTP 200 in every case.",
+        "operationId": "health_detail_internal_health_detail_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness detail",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/metrics": {
+      "get": {
+        "description": "Return the in-process counters, histograms and gauges as JSON.",
+        "operationId": "metrics_internal_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Metrics Internal Metrics Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Internal metrics snapshot",
+        "tags": [
+          "internal"
+        ]
+      }
+    }
+  }
+}

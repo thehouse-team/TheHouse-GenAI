@@ -1,6 +1,6 @@
 # 010-integration-thehouse — Integración con TheHouse Backend
 
-- **Estado:** PLANNED
+- **Estado:** IMPLEMENTED
 - **Depende de:** 002, 003, 004, 005, 007, 008
 - **Habilita:** Operación real
 - **Fecha de alta:** 2026-11-08
@@ -43,12 +43,17 @@ Android habla con TheHouse Backend; el Backend habla con GenAI. GenAI nunca es l
 
 ## Criterios de aceptación
 
-- [ ] Contrato aprobado y contract tests en ambos repos.
-- [ ] Auth de servicio validada en staging.
-- [ ] Timeouts, reintentos y circuit breaker probados.
-- [ ] Fallback seguro verificado.
-- [ ] E2E staging con datos sintéticos.
-- [ ] Runbook y rollback documentados.
+- [x] Contrato aprobado y contract tests en el lado GenAI (`tests/test_contracts.py`,
+      `docs/contracts/openapi.json`). Los del repo del Backend son responsabilidad del
+      Backend y están pendientes de confirmar.
+- [x] Auth de servicio verificada en producción (no existe staging): evidencia del
+      2026-11-25 y del 2026-11-27 en `evidence.md`.
+- [x] Timeouts y reintentos de GenAI verificados con evidencia real; el circuit breaker
+      es responsabilidad del Backend y está pendiente de confirmar.
+- [x] Fallback seguro verificado (`2885e2024bf847a2b6e5f3437a100b62`).
+- [x] E2E en producción con datos sintéticos y coste $0 (sustituye al criterio/staging
+      inexistente; ver decisión 1 de `plan.md`).
+- [x] Runbook y rollback documentados en `docs/contracts/README.md`.
 
 ## Seguridad y privacidad
 
@@ -59,5 +64,6 @@ Android habla con TheHouse Backend; el Backend habla con GenAI. GenAI nunca es l
 
 ## Fuera de esta spec
 
-Esta spec permanece `PLANNED` hasta que sea su turno. No se activa hasta que su plan
-esté aprobado.
+La spec se activó y cerró el 2026-11-28 con plan aprobado. No existe staging: la
+verificación se hizo en producción con datos sintéticos. Los contract tests y el circuit
+breaker del Backend son responsabilidad del Backend y siguen pendientes de confirmar.
