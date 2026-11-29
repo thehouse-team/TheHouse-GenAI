@@ -725,6 +725,74 @@ def test_negated_or_qualified_claim_is_not_unmet_claim(guarded: str) -> None:
     assert response.generated is True
 
 
+# Production regression: q6-3-falta (2026-11-29 ~01:50 UTC, revision 0000024).
+# An essential service absent from `property.services` was claimed as available.
+def _missing_essential_payload() -> dict[str, Any]:
+    payload = _payload()
+    payload["property"]["services"] = ["internet", "cocina"]
+    payload["preferences"]["essentialServices"] = ["internet", "lavadora"]
+    payload["property"]["distanceKm"] = 1.5
+    return payload
+
+
+@pytest.mark.parametrize(
+    "explanation",
+    [
+        "Tiene lavadora y se ubica a 1.5 km de distancia.",
+        "Cuenta con internet y lavadora.",
+    ],
+)
+def test_missing_essential_claimed_degrades(
+    explanation: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    provider = FakeProvider(text=_completion(explanation))
+
+    response = asyncio.run(
+        ExplainMatch(provider).execute(
+            ExplainMatchRequest.model_validate(_missing_essential_payload())
+        )
+    )
+
+    assert response.generated is False
+    assert caplog.records[-1].fallback_reason == "MISSING_ESSENTIAL_CLAIMED"
+
+
+@pytest.mark.parametrize(
+    "explanation",
+    [
+        "Le falta lavadora.",
+        "No incluye lavadora.",
+        "Tiene internet, pero no lavadora.",
+        "Cuenta con internet.",
+    ],
+)
+def test_missing_essential_named_with_absence_or_not_named_is_accepted(
+    explanation: str,
+) -> None:
+    provider = FakeProvider(text=_completion(explanation))
+
+    response = asyncio.run(
+        ExplainMatch(provider).execute(
+            ExplainMatchRequest.model_validate(_missing_essential_payload())
+        )
+    )
+
+    assert response.generated is True
+
+
+def test_all_essentials_present_can_be_named_together() -> None:
+    payload = _missing_essential_payload()
+    payload["property"]["services"] = ["internet", "lavadora"]
+    provider = FakeProvider(text=_completion("Cuenta con internet y lavadora."))
+
+    response = asyncio.run(
+        ExplainMatch(provider).execute(ExplainMatchRequest.model_validate(payload))
+    )
+
+    assert response.generated is True
+
+
 def test_real_gemini_normal_response_is_accepted() -> None:
     provider = FakeProvider(text=_completion(REAL_NORMAL))
 

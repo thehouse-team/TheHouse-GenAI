@@ -250,6 +250,28 @@ def test_context_echo_is_a_bounded_fallback_reason() -> None:
     ) == 1
 
 
+def test_missing_essential_claimed_is_a_bounded_fallback_reason() -> None:
+    registry = MetricsRegistry()
+    payload = _payload()
+    payload["property"]["services"] = ["internet", "cocina"]
+    payload["preferences"]["essentialServices"] = ["internet", "lavadora"]
+    payload["property"]["distanceKm"] = 1.5
+    explanation = "Tiene lavadora y se ubica a 1.5 km de distancia."
+    provider = FakeProvider(text=json.dumps({"explanation": explanation}, ensure_ascii=False))
+
+    response = asyncio.run(ExplainMatch(provider, metrics=registry).execute(
+        ExplainMatchRequest.model_validate(payload)
+    ))
+
+    assert response.generated is False
+    assert FallbackReason.MISSING_ESSENTIAL_CLAIMED.value == "MISSING_ESSENTIAL_CLAIMED"
+    assert _count(
+        registry,
+        MetricName.EXPLAIN_MATCH_FALLBACKS_TOTAL,
+        reason="MISSING_ESSENTIAL_CLAIMED",
+    ) == 1
+
+
 def test_no_provider_records_only_the_fallback() -> None:
     registry = MetricsRegistry()
 
