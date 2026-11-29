@@ -236,6 +236,20 @@ def test_unmet_claim_is_a_bounded_fallback_reason() -> None:
     ) == 1
 
 
+def test_context_echo_is_a_bounded_fallback_reason() -> None:
+    registry = MetricsRegistry()
+    explanation = "Tu cuarto en UAEH-ESTE te conviene por internet [PRESENTE]."
+    provider = FakeProvider(text=json.dumps({"explanation": explanation}, ensure_ascii=False))
+
+    response = asyncio.run(ExplainMatch(provider, metrics=registry).execute(_request()))
+
+    assert response.generated is False
+    assert FallbackReason.CONTEXT_ECHO.value == "CONTEXT_ECHO"
+    assert _count(
+        registry, MetricName.EXPLAIN_MATCH_FALLBACKS_TOTAL, reason="CONTEXT_ECHO"
+    ) == 1
+
+
 def test_no_provider_records_only_the_fallback() -> None:
     registry = MetricsRegistry()
 
