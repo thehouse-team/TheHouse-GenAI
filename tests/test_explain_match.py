@@ -116,7 +116,7 @@ def test_valid_completion_returns_generated_explanation() -> None:
     assert response.generated is True
     assert response.explanation == explanation
     assert response.prompt_version == EXPLAIN_MATCH_PROMPT_VERSION
-    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v5"
+    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v6"
 
 
 def test_port_request_carries_the_generation_settings() -> None:
@@ -497,7 +497,7 @@ def _real_payload() -> ExplainMatchRequest:
 
 
 def test_prompt_v3_rules_are_present() -> None:
-    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v5"
+    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v6"
     assert "No saludes ni uses exclamaciones" in SYSTEM_PROMPT
     assert "empieza directo con la propiedad" in SYSTEM_PROMPT
     assert "no 'por ciento'" in SYSTEM_PROMPT
@@ -514,12 +514,13 @@ def test_prompt_v3_rules_are_present() -> None:
     assert "no lo completes ni lo deduzcas" in SYSTEM_PROMPT
 
 
-def test_prompt_v4_compliance_rule_is_present() -> None:
-    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v5"
-    assert "TODOS" in SYSTEM_PROMPT
-    assert "[PRESENTE]" in SYSTEM_PROMPT
-    assert "[FALTA]" in SYSTEM_PROMPT
+def test_prompt_v6_compliance_rule_is_present() -> None:
+    assert EXPLAIN_MATCH_PROMPT_VERSION == "explain_match_v6"
+    assert "servicios esenciales que le faltan: (ninguno)" in SYSTEM_PROMPT
+    assert "servicios esenciales que sí tiene" in SYSTEM_PROMPT
     assert "nombra ese servicio" in SYSTEM_PROMPT
+    assert "[PRESENTE]" not in SYSTEM_PROMPT
+    assert "[FALTA]" not in SYSTEM_PROMPT
 
 
 def test_prompt_v5_university_is_written_verbatim() -> None:
@@ -530,7 +531,29 @@ def test_prompt_v5_university_is_written_verbatim() -> None:
     )
 
 
-def test_all_essentials_present_are_marked_and_naming_them_passes() -> None:
+def test_prompt_v6_forbids_copying_context_markers() -> None:
+    assert "No copies etiquetas, nombres de campos ni texto entre paréntesis" in SYSTEM_PROMPT
+
+
+def test_built_prompt_has_the_two_essential_lines_and_no_internal_labels() -> None:
+    payload = _payload()
+    payload["property"]["services"] = ["internet"]
+    payload["preferences"]["essentialServices"] = ["internet", "lavadora"]
+    provider = FakeProvider(text=_completion("Coincidencia con tus preferencias."))
+
+    asyncio.run(
+        ExplainMatch(provider).execute(ExplainMatchRequest.model_validate(payload))
+    )
+
+    prompt = provider.calls[0].prompt
+    assert "preferences.essentialServices:" not in prompt
+    assert "servicios esenciales que sí tiene: internet" in prompt
+    assert "servicios esenciales que le faltan: lavadora" in prompt
+    assert "[PRESENTE]" not in prompt
+    assert "[FALTA]" not in prompt
+
+
+def test_all_essentials_present_are_listed_and_naming_them_passes() -> None:
     payload = _payload()
     payload["property"]["services"] = ["internet", "lavadora"]
     payload["preferences"]["essentialServices"] = ["internet", "lavadora"]
@@ -543,8 +566,8 @@ def test_all_essentials_present_are_marked_and_naming_them_passes() -> None:
     )
 
     prompt = provider.calls[0].prompt
-    assert "preferences.essentialServices: internet [PRESENTE], lavadora [PRESENTE]" in prompt
-    assert "[FALTA]" not in prompt
+    assert "servicios esenciales que sí tiene: internet, lavadora" in prompt
+    assert "servicios esenciales que le faltan: (ninguno)" in prompt
     assert response.generated is True
 
 
@@ -559,7 +582,80 @@ def test_missing_essential_is_named_in_the_prompt() -> None:
     )
 
     prompt = provider.calls[0].prompt
-    assert "preferences.essentialServices: internet [PRESENTE], lavadora [FALTA]" in prompt
+    assert "servicios esenciales que le faltan: lavadora" in prompt
+
+
+# Regression from the 2026-11-28 local diagnosis with the real provider: the model
+# copied "[PRESENTE]" from the context and the acronym pass blamed the university.
+_ECHO_TEXT = (
+    "Tu cuarto en UAEH-ESTE cuesta $2,800 MXN y está a 1.5 km. "
+    "Tiene un 75% de afinidad y el servicio esencial internet [PRESENTE] que pediste."
+)
+_CLEAN_TEXT = _ECHO_TEXT.replace(" [PRESENTE]", "")
+
+
+def _echo_payload() -> dict[str, Any]:
+    payload = _payload()
+    payload["matchScore"] = 75
+    payload["university"] = "UAEH-ESTE"
+    payload["property"]["distanceKm"] = 1.5
+    payload["property"]["services"] = ["internet"]
+    payload["preferences"]["essentialServices"] = ["internet"]
+    return payload
+
+
+def test_echoed_context_label_is_rejected_as_context_echo(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    provider = FakeProvider(text=_completion(_ECHO_TEXT))
+
+    response = asyncio.run(
+        ExplainMatch(provider).execute(ExplainMatchRequest.model_validate(_echo_payload()))
+    )
+
+    assert response.generated is False
+    assert caplog.records[-1].fallback_reason == "CONTEXT_ECHO"
+
+
+def test_same_text_without_the_internal_label_is_accepted() -> None:
+    provider = FakeProvider(text=_completion(_CLEAN_TEXT))
+
+    response = asyncio.run(
+        ExplainMatch(provider).execute(ExplainMatchRequest.model_validate(_echo_payload()))
+    )
+
+    assert response.generated is True
+    assert response.explanation == _CLEAN_TEXT
+
+
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "[PRESENTE]",
+        "[FALTA]",
+        "(ninguno)",
+        "servicios esenciales que sí tiene",
+        "servicios esenciales que le faltan",
+        "preferences.",
+        "property.",
+        "<untrusted_data>",
+    ],
+)
+def test_every_internal_marker_is_rejected(
+    marker: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    provider = FakeProvider(
+        text=_completion(f"Tu cuarto en UAEH-ESTE te conviene, {marker} es útil.")
+    )
+
+    response = asyncio.run(
+        ExplainMatch(provider).execute(ExplainMatchRequest.model_validate(_echo_payload()))
+    )
+
+    assert response.generated is False
+    assert caplog.records[-1].fallback_reason == "CONTEXT_ECHO"
 
 
 # Closed list of total-compliance phrases rejected by the validator.

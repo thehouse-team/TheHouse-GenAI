@@ -242,6 +242,35 @@ Autorización: corrección sobre la spec **003** ya `IMPLEMENTED`, en la rama
   Un commit: `fix: ask the model to write the university code verbatim (spec 003)`.
   Detalle en `specs/003-smart-match-explanation/evidence.md`.
 
+## Corrección G10 sobre 003 — eco de marcadores de esenciales (2026-11-28/29)
+
+Autorización: corrección sobre la spec **003** ya `IMPLEMENTED`, en la rama
+`fix/essential-markers` creada desde `origin/main` (`5a226a2`, PR #26, confirmado con
+`git fetch` y `git rev-parse origin/main`). No hay ninguna spec `ACTIVE`; 003 sigue
+`IMPLEMENTED`. Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- **Regresión** introducida por el PR #25: producción, revisión `0000021`, 2026-11-29
+  ~01:00–01:06 UTC, 5 de 12 `q5-*` con `UAEH-ESTE` → `FOREIGN_UNIVERSITY`. Reproducción
+  local con Gemini real el 2026-11-28: 4 de 12; el modelo copiaba «internet [PRESENTE]»
+  del contexto y `_ACRONYM_PATTERN` leía `PRESENTE` como sigla. La universidad se aceptó
+  bien en todos los casos.
+- `explain_match_v6`: el contexto **reemplaza** `preferences.essentialServices` por dos
+  líneas (`servicios esenciales que sí tiene: …` y `servicios esenciales que le faltan: …`),
+  calculadas en código y escapadas. No se duplica la lista: el caso límite mide 3906
+  caracteres frente a 3909 en v5. `to_context()` y `PROMPT_FIELD_ALLOWLIST` intactos;
+  `GENAI_MAX_INPUT_CHARS` sigue en 4000 en `Settings` e `infra/genai.bicep` (diff vacío
+  contra `origin/main` para esos archivos y `tests/test_config.py`).
+- La regla 10 usa las dos líneas; nueva regla 12 contra copiar etiquetas, nombres de
+  campos y texto entre paréntesis. Nuevo `CONTEXT_ECHO` antes de las siglas, en
+  `FallbackReason` y en `explain_match_fallbacks_total`.
+- Pruebas: regresión con el texto real, versión sin etiqueta `generated=true`, marcas
+  cerradas, prompt sin `[PRESENTE]`/`[FALTA]`, `UNMET_CLAIM` intacto. Solo cambió el
+  literal de versión en las pruebas existentes; `openapi.json` no cambió.
+- Gates: ruff, `mypy src` (37 archivos), `mypy --strict` del script de CI y exportador
+  (2 archivos), lock-drift, `git diff --check` y escaneo CJK en verde; `pytest` 1221
+  passed, 1 skipped, 1 warning heredado; cobertura 97.32 % (umbral 97). Un commit:
+  `fix: stop the model from echoing essential-service markers (spec 003)`.
+
 ## Cierre de 008-testing (2026-11-28)
 
 Spec activada con plan aprobado y cerrada en `chore/final-closure` (desde `origin/main`

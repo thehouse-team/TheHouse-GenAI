@@ -341,3 +341,56 @@ Corrección autorizada sobre la spec **003** ya `IMPLEMENTED`, en la rama
 | Escaneo CJK/ancho completo (archivos versionados, sin `moderation_lexicon.json`) | 0 hallazgos |
 
 Commit: `fix: ask the model to write the university code verbatim (spec 003)`.
+
+## Corrección G10 — eco de marcadores de esenciales (2026-11-28/29)
+
+Corrección autorizada sobre la spec **003** ya `IMPLEMENTED`, en la rama
+`fix/essential-markers` creada desde `origin/main` (`5a226a2`, PR #26, confirmado con
+`git fetch` y `git rev-parse origin/main`). No hay ninguna spec `ACTIVE`; 003 sigue
+`IMPLEMENTED`. Sin push, sin secretos y sin abrir `moderation_lexicon.json`.
+
+- **Regresión**: la introdujo el PR #25 con las etiquetas `[PRESENTE]`/`[FALTA]` del
+  contexto. Producción, revisión `ca-thehouse-genai-u2--0000021`, 2026-11-29 ~01:00–01:06
+  UTC: 5 de 12 llamadas `q5-*` con `university` `UAEH-ESTE` degradaron a
+  `FOREIGN_UNIVERSITY`. Reproducción local con Gemini real el 2026-11-28: 4 de 12; el
+  modelo copiaba etiquetas del contexto, p. ej. «cuenta con el servicio esencial de
+  internet [PRESENTE]», y `_ACRONYM_PATTERN` leía `PRESENTE` como sigla. La universidad
+  `UAEH-ESTE` se aceptó bien en todos los casos; con `[FALTA]` habría ocurrido lo mismo.
+- **Contexto**: `explain_match_v6` sustituye la línea `preferences.essentialServices:
+  ...` por dos líneas en minúsculas, calculadas en código y escapadas con
+  `escape_untrusted`: `servicios esenciales que sí tiene: <lista o (ninguno)>` y
+  `servicios esenciales que le faltan: <lista o (ninguno)>`. La línea se **reemplaza**,
+  no se añade: `to_context()` y `PROMPT_FIELD_ALLOWLIST` quedan intactos y el caso límite
+  de tamaño sigue por debajo de 4000 (v5: 3909 caracteres; v6: 3906). No se tocó
+  `GENAI_MAX_INPUT_CHARS` (4000 en `Settings` y en `infra/genai.bicep`).
+- **Prompt**: la regla 10 usa las dos líneas nuevas para decidir el cumplimiento; se
+  añade la regla 12 «No copies etiquetas, nombres de campos ni texto entre paréntesis
+  del contexto.». La regla 11 (universidad literal) se mantiene.
+- **Validador**: nuevo `CONTEXT_ECHO`, antes de la validación de siglas, para que un eco
+  de `[PRESENTE]`, `[FALTA]`, `(ninguno)`, `servicios esenciales que sí tiene`,
+  `servicios esenciales que le faltan`, `preferences.`, `property.` o `<untrusted_data>`
+  se informe con ese motivo y no como `FOREIGN_UNIVERSITY`. Añadido a `FallbackReason` y,
+  por derivación, a la etiqueta `reason` de `explain_match_fallbacks_total`.
+- **Pruebas**: regresión con el texto real del diagnóstico → `CONTEXT_ECHO`; el mismo
+  texto sin la etiqueta → `generated=true`; todas las marcas cerradas se rechazan; el
+  prompt contiene las dos líneas y no contiene `[PRESENTE]` ni `[FALTA]`; todos presentes
+  → `le faltan: (ninguno)` y falta uno → aparece en `le faltan`; `UNMET_CLAIM` sigue
+  funcionando igual. En las pruebas existentes solo cambió el literal
+  `explain_match_v5` → `explain_match_v6`. `docs/contracts/openapi.json` no cambió y su
+  prueba de deriva pasa.
+
+### Gates (salida real)
+
+| Gate | Resultado |
+| --- | --- |
+| `ruff check .` | `All checks passed!` |
+| `mypy src` | sin errores en 37 archivos |
+| `mypy --strict .github/ci/revision_status.py scripts/export_openapi.py` | sin errores en 2 archivos |
+| `pytest` (con cobertura) | 1221 passed, 1 skipped, 1 warning heredado |
+| Cobertura | 97.32 % (umbral 97) |
+| `git diff origin/main -- infra/genai.bicep src/thehouse_genai/infrastructure/config.py tests/test_config.py` | vacío |
+| Lock-drift local | sin deriva |
+| `git diff --check` | limpio |
+| Escaneo CJK/ancho completo (archivos versionados, sin `moderation_lexicon.json`) | 0 hallazgos |
+
+Commit: `fix: stop the model from echoing essential-service markers (spec 003)`.

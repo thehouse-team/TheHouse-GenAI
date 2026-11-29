@@ -124,7 +124,8 @@ vacíos y `confidence="low"`), nunca en 5xx al cliente.
 | `NUMBER_NOT_IN_INPUT` | Número no presente en el contexto; se descarta. |
 | `SCORE_MISMATCH` | Porcentaje distinto de `matchScore`; se descarta. |
 | `UNKNOWN_SERVICE` | Servicio no recibido en el contexto (p. ej. repetir el título sin que esté en `services`); se descarta. |
-| `UNMET_CLAIM` | Se afirmó cumplimiento total con un esencial marcado `[FALTA]`; se descarta. |
+| `UNMET_CLAIM` | Se afirmó cumplimiento total con un esencial que falta; se descarta. |
+| `CONTEXT_ECHO` | El texto copió una marca interna del contexto (`[PRESENTE]`, `[FALTA]`, `(ninguno)`, las líneas de esenciales, `preferences.`, `property.` o `<untrusted_data>`); se descarta antes de evaluar siglas. |
 | `INJECTION_MARKER` | Marcador de inyección en la salida; se descarta. |
 | `FOREIGN_CURRENCY` | Moneda no recibida; se descarta. |
 | `FOREIGN_UNIVERSITY` | Universidad no recibida o alterada (p. ej. `UAEH`/`ESTE` en vez de `UAEH-ESTE`); se descarta. |

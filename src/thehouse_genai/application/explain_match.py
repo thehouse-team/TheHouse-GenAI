@@ -61,7 +61,7 @@ from thehouse_genai.providers.moderation import (
 
 logger = logging.getLogger(__name__)
 
-EXPLAIN_MATCH_PROMPT_VERSION: Final[str] = "explain_match_v5"
+EXPLAIN_MATCH_PROMPT_VERSION: Final[str] = "explain_match_v6"
 
 SYSTEM_PROMPT: Final[str] = (
     "Reglas estrictas:\n"
@@ -81,12 +81,14 @@ SYSTEM_PROMPT: Final[str] = (
     "8. Escribe el porcentaje con el símbolo % (no 'por ciento').\n"
     "9. Responde SOLO con JSON válido {\"explanation\": \"...\"}, sin markdown ni "
     "texto adicional.\n"
-    "10. Solo puedes afirmar que el cuarto cumple lo que pidió el estudiante si TODOS "
-    "sus servicios esenciales están marcados como [PRESENTE] en el contexto; en ese "
-    "caso nómbralos. Si alguno está marcado como [FALTA], nombra ese servicio en la "
+    "10. Solo puedes afirmar que el cuarto cumple lo que pidió el estudiante si la línea "
+    "'servicios esenciales que le faltan: (ninguno)' aparece en el contexto; en ese "
+    "caso nombra los servicios de la línea 'servicios esenciales que sí tiene'. Si en "
+    "'servicios esenciales que le faltan' aparece alguno, nombra ese servicio en la "
     "explicación.\n"
     "11. Escribe la universidad exactamente como aparece en el contexto (por ejemplo "
     "UAEH-ESTE), sin abreviarla, separarla ni cambiar mayúsculas.\n"
+    "12. No copies etiquetas, nombres de campos ni texto entre paréntesis del contexto.\n"
 )
 
 MAX_WORDS: Final[int] = 60
@@ -144,6 +146,18 @@ _UNMET_CLAIM_GUARDS: Final[tuple[str, ...]] = (
     "no", "sin", "excepto", "menos", "pero", "aunque", "falta",
 )
 _SENTENCE_BOUNDARY_PATTERN: Final[re.Pattern[str]] = re.compile(r"[!?;]|\.(?=\s|$)")
+# Internal context markers must never reach the student. A single closed list keeps the
+# rejection reason explicit instead of mislabelling the echo as a foreign university.
+_CONTEXT_ECHO_MARKERS: Final[tuple[str, ...]] = (
+    "[presente]",
+    "[falta]",
+    "(ninguno)",
+    "servicios esenciales que sí tiene",
+    "servicios esenciales que le faltan",
+    "preferences.",
+    "property.",
+    "<untrusted_data>",
+)
 
 
 class _ExplanationPayload(BaseModel):
@@ -155,18 +169,31 @@ class _ExplanationPayload(BaseModel):
 
 
 def _annotate_essential_services(context: str, request: ExplainMatchRequest) -> str:
-    """Mark each essential service as present or missing, computed from the input."""
+    """Replace the essential-services input line with computed present/missing lines.
+
+    Just like the annotated version introduced in PR #25, the original
+    `preferences.essentialServices` line is replaced, not duplicated: keeping both
+    copies pushed the worst-case prompt past the configured input limit. Every value is
+    escaped before it enters the prompt, and no internal label is added: the model
+    echoed the former `[PRESENTE]` tag verbatim and the validator read it as an acronym.
+    """
 
     prefix = "preferences.essentialServices: "
     provided = {service.lower() for service in request.property.services}
-    annotated = ", ".join(
-        f"{_escape_untrusted(service)} "
-        f"{'[PRESENTE]' if service.lower() in provided else '[FALTA]'}"
-        for service in request.preferences.essential_services
+    present: list[str] = []
+    missing: list[str] = []
+    for service in request.preferences.essential_services:
+        escaped = _escape_untrusted(service)
+        if service.lower() in provided:
+            present.append(escaped)
+        else:
+            missing.append(escaped)
+    replacement = (
+        f"servicios esenciales que sí tiene: {', '.join(present) or '(ninguno)'}\n"
+        f"servicios esenciales que le faltan: {', '.join(missing) or '(ninguno)'}"
     )
     return "\n".join(
-        f"{prefix}{annotated}" if line.startswith(prefix) else line
-        for line in context.splitlines()
+        replacement if line.startswith(prefix) else line for line in context.splitlines()
     )
 
 
@@ -277,6 +304,10 @@ def _validate_explanation(
         service for service in known if re.search(rf"\b{re.escape(service)}\b", title)
     )
     lowered = text.lower()
+    # The model must not repeat internal context markers. Checked before the acronym
+    # pass so an echoed "[PRESENTE]" is reported as CONTEXT_ECHO, not as a university.
+    if any(marker in lowered for marker in _CONTEXT_ECHO_MARKERS):
+        return "CONTEXT_ECHO"
     # Backend may send labels outside the initial vocabulary ("agua caliente"). The
     # model may echo them faithfully, so mask those received spans first, longest
     # first: otherwise "agua" inside "agua caliente" looks like an invented service.

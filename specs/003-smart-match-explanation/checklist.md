@@ -104,3 +104,23 @@
       detecta la afirmación de que un esencial `[FALTA]` está presente (solo lo cubre
       el prompt).
 - [x] Gates en verde y evidencia registrada; 003 sigue `IMPLEMENTED`.
+
+## Corrección G10 — eco de marcadores de esenciales (2026-11-28/29)
+
+- [x] Rama `fix/essential-markers` creada desde `origin/main` (`5a226a2`, PR #26); sin
+      push, sin secretos y sin abrir `moderation_lexicon.json`; 003 sigue `IMPLEMENTED`.
+- [x] Regresión documentada de forma factual: la introdujo el PR #25, se detectó en
+      producción con `q5-*` (revisión `0000021`, 5/12 `FOREIGN_UNIVERSITY`) y se reprodujo
+      en local con Gemini real (4/12); `UAEH-ESTE` se aceptó bien en todos los casos.
+- [x] `explain_match_v6`: regla 10 reescrita con las dos líneas nuevas y regla 12 que
+      prohíbe copiar etiquetas, nombres de campos y texto entre paréntesis.
+- [x] El contexto reemplaza `preferences.essentialServices` por las dos líneas
+      calculadas y escapadas; `to_context()` y `PROMPT_FIELD_ALLOWLIST` intactos; el
+      caso límite mide 3906 caracteres frente a 3909 en v5.
+- [x] `GENAI_MAX_INPUT_CHARS` sigue en 4000 en `Settings` e `infra/genai.bicep`; el diff
+      de esos archivos y de `tests/test_config.py` contra `origin/main` está vacío.
+- [x] `CONTEXT_ECHO` añadido a `FallbackReason`, al contador
+      `explain_match_fallbacks_total` y a sus pruebas; se evalúa antes de las siglas.
+- [x] Pruebas de regresión, marcas cerradas, prompt sin etiquetas y `UNMET_CLAIM`
+      intacto; solo cambió el literal de versión en las pruebas existentes.
+- [x] Gates en verde y evidencia registrada; 003 sigue `IMPLEMENTED`.
